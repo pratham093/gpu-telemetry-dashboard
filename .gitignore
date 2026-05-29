@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+tsdb/
+logs/
+*.log
+prometheus-*/
+grafana-*/
+bin/
+*.tgz
+*.tar.gz
+.DS_Store

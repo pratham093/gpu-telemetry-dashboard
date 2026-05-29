@@ -1,0 +1,67 @@
+groups:
+  - name: gpu_health
+    rules:
+      - alert: GpuCollectorDown
+        expr: up{job="gpu_collector"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU collector is not being scraped"
+          description: "Prometheus cannot scrape the collector target for 30s."
+
+      - alert: GpuHighTemperature
+        expr: gpu_temperature_celsius > 85
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu }} running hot"
+          description: "{{ $labels.name }} (gpu {{ $labels.gpu }}) at {{ $value | printf \"%.0f\" }}C for 1m."
+
+      - alert: GpuCriticalTemperature
+        expr: gpu_temperature_celsius > 95
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "GPU {{ $labels.gpu }} thermal critical"
+          description: "{{ $labels.name }} (gpu {{ $labels.gpu }}) at {{ $value | printf \"%.0f\" }}C -- risk of throttling/shutdown."
+
+      - alert: GpuPowerOverLimit
+        expr: gpu_power_watts > gpu_power_limit_watts
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu }} drawing above its power limit"
+          description: "Draw {{ $value | printf \"%.0f\" }}W exceeds the enforced limit."
+
+      - alert: GpuMemoryNearFull
+        expr: gpu_memory_utilization_percent > 95
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "GPU {{ $labels.gpu }} memory almost full"
+          description: "Memory utilization {{ $value | printf \"%.0f\" }}% for 2m (possible leak or oversized batch)."
+
+  - name: gpu_ml_anomaly
+    rules:
+      - alert: GpuAnomalyDetected
+        expr: gpu_anomaly_flag == 1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Anomalous behaviour on GPU {{ $labels.gpu }}"
+          description: "The ML detector flagged gpu {{ $labels.gpu }} (score {{ with printf `gpu_anomaly_score{gpu=\"%s\"}` $labels.gpu | query }}{{ . | first | value | printf \"%.2f\" }}{{ end }})."
+
+      - alert: AnomalyDetectorDown
+        expr: anomaly_detector_up == 0 or absent(anomaly_detector_up)
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Anomaly detector unhealthy"
+          description: "The anomaly detection service is down or not reporting for 1m."

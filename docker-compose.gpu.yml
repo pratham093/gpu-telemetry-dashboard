@@ -1,0 +1,11 @@
+services:
+  collector:
+    environment:
+      GPU_BACKEND: auto
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: ["gpu", "utility"]

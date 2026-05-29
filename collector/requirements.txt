@@ -1,0 +1,2 @@
+prometheus-client==0.21.1
+nvidia-ml-py==12.560.30

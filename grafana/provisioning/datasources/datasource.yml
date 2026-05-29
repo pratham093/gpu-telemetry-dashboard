@@ -1,0 +1,11 @@
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    uid: gpu-prometheus
+    url: ${GF_PROM_URL}
+    isDefault: true
+    jsonData:
+      timeInterval: 5s

@@ -1,0 +1,25 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    monitor: gpu-telemetry
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: gpu_collector
+    static_configs:
+      - targets: ["collector:9400"]
+        labels:
+          component: collector
+
+  - job_name: anomaly_detector
+    static_configs:
+      - targets: ["anomaly:9500"]
+        labels:
+          component: anomaly
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

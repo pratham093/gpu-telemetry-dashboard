@@ -1,0 +1,66 @@
+services:
+  collector:
+    build: ./collector
+    image: gpu-telemetry/collector
+    container_name: gpu-collector
+    environment:
+      GPU_BACKEND: simulate
+      GPU_SIM_COUNT: "2"
+      GPU_SIM_INJECT: "1"
+      GPU_SCRAPE_INTERVAL: "2"
+    ports:
+      - "9400:9400"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: gpu-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prom-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - collector
+    restart: unless-stopped
+
+  anomaly:
+    build: ./anomaly
+    image: gpu-telemetry/anomaly
+    container_name: gpu-anomaly
+    environment:
+      PROMETHEUS_URL: http://prometheus:9090
+      ANOMALY_PORT: "9500"
+      ANOMALY_INTERVAL: "5"
+    ports:
+      - "9500:9500"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: gpu-grafana
+    environment:
+      GF_PROM_URL: http://prometheus:9090
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: dark
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  prom-data:
+  grafana-data:
